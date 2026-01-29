@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemas AB11E | Inteligencia de Datos</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root { 
+            --fondo: #04070d; 
+            --panel: #0d121d; 
+            --borde: #1e2533;
+            --azul: #0ea5e9; 
+            --esmeralda: #10b981;
+            --texto-p: #f1f5f9;
+            --texto-s: #94a3b8;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; background: var(--fondo); 
+            color: var(--texto-p); margin: 0; padding: 15px; font-size: 13px;
+        }
+
+        .contenedor { max-width: 1200px; margin: 0 auto; }
+
+        .barra-superior { 
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px solid var(--borde); margin-bottom: 20px;
+        }
+        .marca { font-size: 14px; font-weight: 800; letter-spacing: 0.5px; }
+        .marca span { color: var(--azul); font-weight: 400; }
+
+        .fila-kpi { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; 
+        }
+        .tarjeta-kpi { 
+            background: var(--panel); padding: 15px; border-radius: 12px; border: 1px solid var(--borde);
+        }
+        .kpi-etiqueta { font-size: 10px; color: var(--texto-s); text-transform: uppercase; font-weight: 700; }
+        .kpi-valor { font-size: 20px; font-weight: 800; display: block; margin-top: 5px; }
+
+        .grid-principal { 
+            display: grid; grid-template-columns: 1fr 1fr 340px; gap: 15px; 
+        }
+        @media (max-width: 1000px) { .grid-principal { grid-template-columns: 1fr; } }
+
+        .panel { 
+            background: var(--panel); border-radius: 14px; border: 1px solid var(--borde); padding: 20px;
+        }
+        .panel-titulo { font-size: 11px; font-weight: 800; color: var(--texto-s); text-transform: uppercase; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        .panel-titulo::before { content: ''; width: 3px; height: 12px; background: var(--azul); border-radius: 10px; }
+
+        /* Buscador Corregido */
+        .caja-busqueda {
+            width: 100%; background: #000; border: 1px solid var(--borde);
+            padding: 12px 14px; border-radius: 8px; color: white; font-size: 12px;
+            margin-bottom: 15px; outline: none; box-sizing: border-box;
+        }
+        .caja-busqueda:focus { border-color: var(--azul); box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.1); }
+
+        .lista-datos { height: 320px; overflow-y: auto; }
+        .fila-usuario { 
+            display: flex; justify-content: space-between; padding: 12px;
+            border-bottom: 1px solid var(--borde); cursor: pointer; border-radius: 8px; margin-bottom: 4px;
+        }
+        .fila-usuario:hover { background: rgba(14, 165, 233, 0.08); border-color: var(--azul); }
+
+        .btn-excel {
+            background: var(--esmeralda); color: white; border: none; padding: 10px 18px;
+            border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+
+        /* Modal con "Motivo de Uso" */
+        .modal { 
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+            backdrop-filter: blur(10px); z-index: 1000; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-contenido { 
+            background: var(--panel); width: 100%; max-width: 400px; padding: 35px; border-radius: 20px;
+            border: 1px solid var(--borde); position: relative;
+        }
+        .detalle-item { margin-bottom: 18px; }
+        .detalle-label { font-size: 9px; color: var(--azul); text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+        .detalle-valor { font-size: 14px; font-weight: 600; color: #fff; }
+        
+        .caja-motivo { 
+            background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; 
+            border: 1px dashed var(--borde); margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <div class="barra-superior">
+        <div class="marca">SISTEMA <span>AB11E</span> // ANALÍTICA</div>
+        <button class="btn-excel" onclick="exportarExcel()">EXPORTAR A EXCEL</button>
+    </div>
+
+    <div class="fila-kpi">
+        <div class="tarjeta-kpi"><span class="kpi-etiqueta">Usuarios Registrados</span><span class="kpi-valor" id="totalV">0</span></div>
+        <div class="tarjeta-kpi"><span class="kpi-etiqueta">Edad Promedio</span><span class="kpi-valor" id="edadM">0</span></div>
+        <div class="tarjeta-kpi"><span class="kpi-etiqueta">Red Líder</span><span class="kpi-valor" id="redL" style="color: var(--azul)">-</span></div>
+        <div class="tarjeta-kpi"><span class="kpi-etiqueta">Estado de Red</span><span class="kpi-valor" style="color: var(--esmeralda); font-size: 10px;">DATOS SINCRONIZADOS</span></div>
+    </div>
+
+    <div class="grid-principal">
+        <div class="panel">
+            <div class="panel-titulo">Red Preferida</div>
+            <canvas id="grafRedes"></canvas>
+        </div>
+
+        <div class="panel">
+            <div class="panel-titulo">Tiempo</div>
+            <canvas id="grafTiempo"></canvas>
+        </div>
+
+        <div class="panel">
+            <div class="panel-titulo">Registro</div>
+            <input type="text" id="inputBusqueda" class="caja-busqueda" placeholder="Buscar por nombre o plataforma..." oninput="realizarBusqueda()">
+            <div id="listaContenedor" class="lista-datos"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modalVisor" class="modal">
+    <div class="modal-contenido">
+        <div id="detallesHtml"></div>
+        <button style="width:100%; padding:12px; background:var(--borde); color:white; border:none; border-radius:10px; cursor:pointer; margin-top:20px; font-weight: 700;" onclick="cerrar()">CERRAR VISOR</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAYerIU7V2Bb8beX6NiSrX3Kpib8RjCCVg",
+        authDomain: "formulario-ab11e.firebaseapp.com",
+        projectId: "formulario-ab11e",
+        storageBucket: "formulario-ab11e.firebasestorage.app",
+        messagingSenderId: "653293018440",
+        appId: "1:653293018440:web:23d95fa3efceeebb6b277d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    let masterData = [];
+
+    async function cargar() {
+        const snap = await getDocs(collection(db, "encuestas_sociales"));
+        const redes = {}; const tiempos = {}; let edadS = 0;
+        const lista = document.getElementById('listaContenedor');
+        lista.innerHTML = "";
+
+        snap.forEach(doc => {
+            const d = doc.data(); masterData.push(d);
+            const r = d.red_social || 'Otro'; redes[r] = (redes[r] || 0) + 1;
+            const t = d.tiempo_uso || 'N/I'; tiempos[t] = (tiempos[t] || 0) + 1;
+            edadS += parseInt(d.edad || 0);
+
+            const fila = document.createElement('div');
+            fila.className = 'fila-usuario';
+            fila.onclick = () => verDetalle(d);
+            fila.innerHTML = `<span><b>${d.nombre}</b></span><span style="font-size:9px; color:var(--azul); font-weight:800;">${r.toUpperCase()}</span>`;
+            lista.appendChild(fila);
+        });
+
+        const n = masterData.length;
+        document.getElementById('totalV').innerText = n;
+        document.getElementById('edadM').innerText = n > 0 ? (edadS/n).toFixed(1) : 0;
+        document.getElementById('redL').innerText = n > 0 ? Object.keys(redes).reduce((a,b)=>redes[a]>redes[b]?a:b).toUpperCase() : "-";
+
+        dibujar('grafRedes', redes, ['#0ea5e9', '#38bdf8', '#0284c7', '#075985', '#0c4a6e']);
+        dibujar('grafTiempo', tiempos, ['#10b981', '#059669', '#34d399', '#064e3b', '#065f46']);
+    }
+
+    function dibujar(id, data, colores) {
+        new Chart(document.getElementById(id), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(data),
+                datasets: [{ data: Object.values(data), backgroundColor: colores, borderWidth: 0 }]
+            },
+            options: { cutout: '82%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 }, color: '#94a3b8', padding: 15 } } } }
+        });
+    }
+
+    window.realizarBusqueda = () => {
+        const q = document.getElementById('inputBusqueda').value.toLowerCase();
+        const filas = document.querySelectorAll('.fila-usuario');
+        filas.forEach(f => f.style.display = f.innerText.toLowerCase().includes(q) ? 'flex' : 'none');
+    };
+
+    window.verDetalle = (d) => {
+        document.getElementById('detallesHtml').innerHTML = `
+            <div class="detalle-item"><span class="detalle-label">Nombre del Participante</span><span class="detalle-valor">${d.nombre}</span></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <div class="detalle-item"><span class="detalle-label">Edad</span><span class="detalle-valor">${d.edad} años</span></div>
+                <div class="detalle-item"><span class="detalle-label">Plataforma</span><span class="detalle-valor" style="color:var(--azul)">${d.red_social}</span></div>
+            </div>
+            <div class="detalle-item"><span class="detalle-label">Tiempo Diario</span><span class="detalle-valor">${d.tiempo_uso}</span></div>
+            
+            <div class="detalle-label">Motivo de Uso</div>
+            <div class="caja-motivo">
+                <p style="margin:0; font-style:italic; line-height:1.5; color:var(--texto-s);">"${d.intereses || 'Sin motivo registrado.'}"</p>
+            </div>
+        `;
+        document.getElementById('modalVisor').style.display = 'flex';
+    };
+
+    window.cerrar = () => document.getElementById('modalVisor').style.display = 'none';
+    window.exportarExcel = () => {
+        const ws = XLSX.utils.json_to_sheet(masterData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Reporte");
+        XLSX.writeFile(wb, "Analisis_AB11E.xlsx");
+    };
+
+    cargar();
+</script>
+</body>
+</html>
